@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Explainer</title>
+  <link rel="stylesheet" href="/vendor/highlight.js/styles/github-dark.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand" id="brand" title="Back to setup">
+      <span class="brand-icon">&#9670;</span> Code&nbsp;<strong>Explainer</strong>
+    </div>
+    <div id="topbar-center"></div>
+    <div id="topbar-actions">
+      <button id="btn-overview" class="ghost" hidden title="Slide overview (O)">Slides</button>
+      <button id="btn-export" class="ghost" hidden title="Export presentation as JSON">Export</button>
+      <button id="btn-new" class="ghost" hidden title="Analyze another folder">New analysis</button>
+    </div>
+  </header>
+
+  <!-- ============================= SETUP VIEW ============================= -->
+  <main id="view-setup" class="view">
+    <div class="setup-wrap">
+      <div class="hero">
+        <h1>Understand any codebase,<br /><em>one slide at a time.</em></h1>
+        <p>Point it at a folder. The AI reads the code, maps the information flow, and builds a guided walkthrough with the exact lines it's talking about.</p>
+      </div>
+
+      <section class="card">
+        <h2><span class="step-num">1</span> API configuration</h2>
+        <div class="field-grid">
+          <label class="field span2">
+            <span>Base URL <small>(any Anthropic-compatible endpoint)</small></span>
+            <input id="cfg-baseurl" type="text" placeholder="https://api.anthropic.com" spellcheck="false" />
+          </label>
+          <label class="field span2">
+            <span>API key</span>
+            <div class="key-row">
+              <input id="cfg-apikey" type="password" placeholder="sk-ant-..." spellcheck="false" autocomplete="off" />
+              <button id="btn-showkey" class="ghost small" type="button" title="Show / hide key">&#128065;</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <input id="cfg-model" type="text" list="model-list" placeholder="claude-opus-4-8" spellcheck="false" />
+            <datalist id="model-list">
+              <option value="claude-opus-4-8"></option>
+              <option value="claude-sonnet-5"></option>
+              <option value="claude-haiku-4-5"></option>
+              <option value="claude-fable-5"></option>
+            </datalist>
+          </label>
+          <label class="field">
+            <span>Max output tokens</span>
+            <input id="cfg-maxtokens" type="number" min="4000" max="64000" step="1000" placeholder="16000" />
+          </label>
+        </div>
+        <p class="hint">Your key is stored only in this browser's <code>localStorage</code> and sent only to the endpoint above via this local server.</p>
+      </section>
+
+      <section class="card">
+        <h2><span class="step-num">2</span> Project folder</h2>
+        <div class="folder-row">
+          <input id="folder-input" type="text" placeholder="C:\path\to\your\project" spellcheck="false" />
+          <button id="btn-browse" class="secondary" type="button">Browse&hellip;</button>
+        </div>
+        <div id="scan-result" class="scan-result" hidden></div>
+      </section>
+
+      <div class="start-row">
+        <button id="btn-start" class="primary big">&#9654;&nbsp; Analyze &amp; build presentation</button>
+        <button id="btn-resume" class="secondary" hidden>Open last presentation</button>
+        <label class="import-label">
+          Import JSON
+          <input id="import-file" type="file" accept="application/json" hidden />
+        </label>
+      </div>
+      <p id="setup-error" class="error-text" hidden></p>
+    </div>
+  </main>
+
+  <!-- =========================== PROGRESS VIEW =========================== -->
+  <main id="view-progress" class="view" hidden>
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <div class="spinner"></div>
+        <div>
+          <h2 id="progress-title">Analyzing codebase&hellip;</h2>
+          <p id="progress-sub">The model is exploring your files and taking notes.</p>
+        </div>
+        <button id="btn-cancel" class="ghost">Cancel</button>
+      </div>
+      <div id="log" class="log"></div>
+    </div>
+  </main>
+
+  <!-- ========================= PRESENTATION VIEW ========================= -->
+  <main id="view-pres" class="view" hidden>
+    <div id="pres-layout">
+      <div id="slide-panel">
+        <div id="slide-scroll">
+          <div id="slide-kicker"></div>
+          <h2 id="slide-title"></h2>
+          <div id="slide-content" class="markdown"></div>
+        </div>
+      </div>
+      <div id="code-panel">
+        <div id="code-header">
+          <span id="code-filename"></span>
+          <span id="code-lines-label"></span>
+        </div>
+        <div id="code-scroll"><div id="code-content"></div></div>
+      </div>
+    </div>
+    <footer id="pres-nav">
+      <button id="btn-prev" class="nav-btn" title="Previous (&larr;)">&#8592;</button>
+      <div id="progress-track"><div id="progress-fill"></div></div>
+      <span id="slide-counter"></span>
+      <button id="btn-next" class="nav-btn" title="Next (&rarr;)">&#8594;</button>
+    </footer>
+    <aside id="overview-drawer" hidden>
+      <h3>Slides</h3>
+      <ol id="overview-list"></ol>
+    </aside>
+  </main>
+
+  <!-- =========================== BROWSE MODAL ============================ -->
+  <div id="modal-backdrop" hidden>
+    <div id="browse-modal">
+      <div class="modal-head">
+        <h3>Choose a folder</h3>
+        <button id="btn-modal-close" class="ghost small">&#10005;</button>
+      </div>
+      <div class="modal-pathrow">
+        <button id="btn-up" class="ghost small" title="Up one level">&#8593;</button>
+        <button id="btn-home" class="ghost small" title="Home folder">&#8962;</button>
+        <input id="modal-path" type="text" spellcheck="false" />
+        <button id="btn-go" class="ghost small" title="Go">&#8629;</button>
+      </div>
+      <ul id="dir-list"></ul>
+      <div class="modal-foot">
+        <button id="btn-select-folder" class="primary">Select this folder</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
